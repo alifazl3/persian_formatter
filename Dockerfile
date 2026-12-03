@@ -27,7 +27,7 @@ RUN npm install --omit=dev
 FROM node:22-alpine
 WORKDIR /app/server
 ENV NODE_ENV=production
-ENV PORT=80
+ENV PORT=8080
 ENV PUBLIC_DIR=/app/public
 
 COPY --from=prod-deps /app/server/node_modules ./node_modules
@@ -42,8 +42,10 @@ COPY manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png apple-touch-i
 COPY --from=wasm /out/date.wasm /app/public/date.wasm
 COPY --from=wasm /out/wasm_exec.js /app/public/wasm_exec.js
 
-EXPOSE 80
+# non-root (kadkhoda standard 4): the image's node user, uid 1000
+USER node
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1
+  CMD wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1
 
 CMD ["node", "dist/server.js"]

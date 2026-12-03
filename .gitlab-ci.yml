@@ -1,0 +1,8 @@
+# kadkhoda CI: dev -> staging, tag vX.Y.Z on master -> production.
+include:
+  - project: kadkhoda/ci-templates
+    ref: v1.2.0
+    file: static.yml
+variables:
+  DEPLOY_REPO: alifazl/persian-formatter/deployments
+  DEPLOY_APP: persian-formatter
