@@ -953,6 +953,14 @@
     .reading-progress[hidden] { display: none; }
 
     /* Lock toggle for the output — locked by default; unlock to edit. */
+    .output-copy-btn { margin-inline-start: auto; }
+    .output-copy-btn[hidden] { display: none; }
+    .output-copy-btn .ic-done { display: none; }
+    .output-copy-btn.copied { color: var(--success); border-color: var(--success); }
+    .output-copy-btn.copied .ic-copy { display: none; }
+    .output-copy-btn.copied .ic-done { display: inline; }
+    .output-copy-btn:not([hidden]) + .lock-btn { margin-inline-start: 0; }
+
     .lock-btn {
       margin-inline-start: auto;
       align-self: flex-start;
@@ -2723,6 +2731,11 @@
           <button type="button" id="textLarger" class="reading-btn" onclick="changeTextSize(1)" title="بزرگ کردن متن" aria-label="بزرگ کردن متن">آ+</button>
           <nav id="tocPanel" class="toc-panel" aria-label="فهرست مطالب" hidden></nav>
         </div>
+        <button id="outputCopyBtn" class="lock-btn output-copy-btn" type="button" onclick="copyOutputFromHead(this)" title="کپی متن خروجی (C)" aria-label="کپی متن خروجی" hidden>
+          <svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg class="ic-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          <span class="lock-label" aria-live="polite">کپی</span>
+        </button>
         <button id="lockBtn" class="lock-btn" type="button" onclick="toggleLock()" title="ویرایش مستقیم متن خروجی (L)" aria-pressed="false">
           <svg class="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 20h9"></path>
@@ -3994,7 +4007,7 @@
 
     async function copyOutput() {
       const md = outputMarkdown();
-      if (!md) return;
+      if (!md) return false;
       try {
         // text/plain carries the Markdown; text/html keeps the rendered look
         // when pasting into rich editors (Docs / Word / Notes).
@@ -4003,8 +4016,19 @@
           "text/html": new Blob([cleanedOutputHtml()], { type: "text/html" })
         })]);
       } catch (err) {
-        try { await navigator.clipboard.writeText(md); } catch (e2) { /* unavailable */ }
+        try { await navigator.clipboard.writeText(md); } catch (e2) { return false; }
       }
+      return true;
+    }
+
+    // The copy button beside «ویرایش خروجی»: same copy, with a short "copied" confirmation.
+    async function copyOutputFromHead(button) {
+      const ok = await copyOutput();
+      const label = button.querySelector(".lock-label");
+      button.classList.toggle("copied", ok);
+      label.textContent = ok ? "کپی شد" : "کپی نشد";
+      clearTimeout(button.copiedTimer);
+      button.copiedTimer = setTimeout(() => { button.classList.remove("copied"); label.textContent = "کپی"; }, 1600);
     }
 
     // Export the output as a Markdown file.
