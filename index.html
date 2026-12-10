@@ -211,6 +211,43 @@
       display: none;
     }
 
+    /* The editor's top-left buttons share one row. */
+    .input-tools { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; gap: 6px; }
+    .input-tools .collapse-input-btn { position: static; }
+    .input-shell.collapsed .input-tools, .input-shell.finding .input-tools { display: none; }
+
+    /* Find and replace (find.js): a bar on top of the editor. */
+    .find-bar { display: grid; gap: 8px; margin-bottom: 10px; padding: 12px; background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; box-shadow: 0 0 0 4px var(--glow); }
+    .find-bar[hidden] { display: none; }
+    .find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .find-field { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; min-height: 40px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); }
+    .find-field:focus-within { border-color: var(--accent); }
+    .find-field svg { flex: 0 0 15px; width: 15px; height: 15px; }
+    .find-field input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; outline: none; box-shadow: none; }
+    .find-field input::-webkit-search-cancel-button { display: none; }
+    .find-count { min-width: 64px; color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+    .find-count.none { color: var(--danger); }
+    .find-btn { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-soft); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: none; }
+    .find-btn svg { width: 17px; height: 17px; }
+    .find-btn:hover:not([disabled]) { border-color: var(--accent); }
+    .find-btn[disabled] { opacity: .45; cursor: default; }
+    .find-close { font-size: 20px; line-height: 1; }
+    .find-option { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .find-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    .find-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+    /* Fixed, so this hidden measuring copy never widens or lengthens the page. */
+    .find-mirror { position: fixed; top: 0; right: 0; visibility: hidden; pointer-events: none; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; height: auto; }
+    .input-shell.finding textarea { padding-top: 20px; }
+    /* Boxes drawn over the editor where the current match is (the editor's own selection is hidden while the search field has focus). */
+    .find-mark { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+    .find-mark span { position: absolute; border-radius: 4px; background: color-mix(in srgb, var(--accent) 35%, transparent); outline: 1px solid var(--accent); }
+    @media (max-width: 1100px) { .toolbar .find-tool { display: none !important; } }
+    @media (max-width: 520px) {
+      .find-row .find-field { flex-basis: 100%; }
+      .find-row .find-count { flex: 1 1 auto; text-align: start; }
+      .find-row .find-text { flex: 1 1 0; }
+    }
+
     .preview-shell {
       grid-area: preview;
     }
@@ -2627,6 +2664,10 @@
             </svg>
             <span class="raw-label">خام</span><kbd class="kbd">R</kbd>
           </button>
+          <button class="find-tool" type="button" onclick="openFind()" title="پیدا و جایگزین در متن ورودی (F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <span>پیدا و جایگزین</span><kbd class="kbd">F</kbd>
+          </button>
         </div>
 
         <div class="tool-group tool-group-output">
@@ -2702,12 +2743,36 @@
     </nav>
 
     <div class="input-shell" id="inputShell">
-      <button class="collapse-input-btn" type="button" onclick="collapseInput()" title="جمع کردن ورودی">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="18 15 12 9 6 15"></polyline>
-        </svg>
-        <span>جمع کردن ورودی</span><kbd class="kbd">Esc</kbd>
-      </button>
+      <div class="input-tools">
+        <button class="collapse-input-btn find-open-btn" type="button" onclick="openFind()" title="پیدا و جایگزین (F یا Ctrl/⌘+F)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span>پیدا و جایگزین</span><kbd class="kbd">F</kbd>
+        </button>
+        <button class="collapse-input-btn" type="button" onclick="collapseInput()" title="جمع کردن ورودی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+          <span>جمع کردن ورودی</span><kbd class="kbd">Esc</kbd>
+        </button>
+      </div>
+      <div class="find-bar" id="findBar" role="search" aria-label="پیدا و جایگزین" hidden>
+        <div class="find-row">
+          <label class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="findQuery" type="search" placeholder="پیدا کن…" aria-label="متن برای پیدا کردن" autocomplete="off" dir="auto" /></label>
+          <span id="findCount" class="find-count" aria-live="polite"></span>
+          <button type="button" id="findPrev" class="find-btn" onclick="stepFind(-1)" title="مورد قبلی (Shift+Enter)" aria-label="مورد قبلی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button>
+          <button type="button" id="findNext" class="find-btn" onclick="stepFind(1)" title="مورد بعدی (Enter)" aria-label="مورد بعدی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <button type="button" class="find-btn find-close" onclick="closeFind()" title="بستن (Esc)" aria-label="بستن پیدا و جایگزین">×</button>
+        </div>
+        <div class="find-row">
+          <label class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11a4 4 0 0 1 0 8H8m0 0 3-3m-3 3 3 3"></path></svg><input id="findWith" type="text" placeholder="جایگزین با…" aria-label="متن جایگزین" autocomplete="off" dir="auto" /></label>
+          <button type="button" id="findReplace" class="find-btn find-text" onclick="replaceFindMatch()" title="جایگزینی همین مورد (Enter در فیلد جایگزین)">جایگزین</button>
+          <button type="button" id="findReplaceAll" class="find-btn find-text" onclick="replaceAllFind()" title="جایگزینی همهٔ موارد (Ctrl/⌘+Enter)">جایگزینی همه</button>
+        </div>
+        <label class="find-option"><input type="checkbox" id="findCase" /> حروف بزرگ و کوچک لاتین فرق کنند</label>
+        <p class="find-hint">«ي» و «ی»، «ك» و «ک» یکی حساب می‌شوند و نیم‌فاصله نادیده گرفته می‌شود.</p>
+      </div>
+      <div id="findMirror" class="find-mirror" aria-hidden="true"></div>
+      <div id="findMark" class="find-mark" aria-hidden="true"></div>
       <textarea id="input" autocomplete="off" placeholder="متن به‌هم‌ریخته را اینجا بچسبان یا بنویس…"></textarea>
       <button class="edit-input-btn" type="button" onclick="expandInput()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3012,6 +3077,7 @@
       <div class="kbd-row"><span>دانلود فایل</span><span class="keys"><kbd class="kbd">D</kbd></span></div>
       <div class="kbd-row"><span>اشتراک‌گذاری</span><span class="keys"><kbd class="kbd">S</kbd></span></div>
       <div class="kbd-row"><span>نمایش خام / پارس‌شده</span><span class="keys"><kbd class="kbd">R</kbd></span></div>
+      <div class="kbd-row"><span>پیدا و جایگزین در متن ورودی (Ctrl/⌘+F داخل ویرایشگر)</span><span class="keys"><kbd class="kbd">F</kbd><kbd class="kbd">⌘F</kbd></span></div>
       <div class="kbd-row"><span>ویرایش ورودی</span><span class="keys"><kbd class="kbd">E</kbd></span></div>
       <div class="kbd-row"><span>ویرایش مستقیم خروجی / پایان ویرایش (Ctrl/⌘+L حتی وسط ویرایش)</span><span class="keys"><kbd class="kbd">L</kbd><kbd class="kbd">⌘L</kbd></span></div>
       <div class="kbd-row"><span>پاک کردن همه</span><span class="keys"><kbd class="kbd">Shift</kbd><kbd class="kbd">K</kbd></span></div>
@@ -4612,6 +4678,7 @@
         if (help.classList.contains("open")) { toggleKbdHelp(false); return; }
         const toast = document.getElementById("shareToast");
         if (toast && !toast.hidden) { hideShareToast(); return; }
+        if (!onTool && !document.getElementById("findBar").hidden) { closeFind(); return; }
         const reportPanel = document.getElementById("reportPanel");
         if (reportPanel && !reportPanel.hidden) { reportPanel.hidden = true; return; }
         if (inEditable()) {
@@ -4684,6 +4751,7 @@
           case "KeyD": run(downloadOutput, ".toolbar .download"); break;
           case "KeyS": run(shareCurrent, "#shareBtn"); break;
           case "KeyR": run(toggleRaw, "#rawToggle"); break;
+          case "KeyF": run(openFind, ".find-open-btn"); break;
           case "KeyE": run(expandInput, ".edit-input-btn"); break;
           case "KeyL": run(toggleLock, "#lockBtn"); break;
         }
@@ -4709,6 +4777,7 @@
   <script src="/reader.js"></script>
   <script src="/library.js"></script>
   <script src="/workspace.js"></script>
+  <script src="/find.js"></script>
   <script src="/admin.js"></script>
 </body>
 </html>
