@@ -31,6 +31,27 @@ async function libraryApi(path, method = "GET", body) {
 
 // --- shared helpers ---
 
+/* Every dialog closes when its backdrop is clicked, the same as Escape: a
+   "cancel" event first (so a pending question resolves as cancelled), then
+   close. Only a press that starts and ends outside the box counts, so
+   selecting text and releasing outside does not close it. */
+function outsideOpenDialog(event) {
+  const dialog = event.target;
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.open) return null;
+  const box = dialog.getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  return outside ? dialog : null;
+}
+let dialogPressedOutside = null;
+document.addEventListener("pointerdown", event => { dialogPressedOutside = outsideOpenDialog(event); });
+document.addEventListener("click", event => {
+  const dialog = outsideOpenDialog(event);
+  const pressed = dialogPressedOutside;
+  dialogPressedOutside = null;
+  if (!dialog || dialog !== pressed) return;
+  if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+});
+
 const ROLE_LABELS = { owner: "مالک", read: "فقط خواندن", edit: "ویرایش متن‌ها", full: "مدیریت پوشه" };
 const accessLabel = access => ROLE_LABELS[access] || access;
 const canEditRole = role => role === "owner" || role === "edit" || role === "full";
@@ -376,7 +397,7 @@ const EXPIRY_CHOICES = [["", "تغییر انقضا…"], ["never", "بدون ا
 
 async function openMyLinks() {
   const dialog = libraryEl("myLinksDialog");
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) { myLinksSelected.clear(); dialog.showModal(); }
   const list = libraryEl("myLinksList");
   if (!list.childElementCount) libraryText(list, "p", "در حال بارگذاری…", "library-empty");
   try {
@@ -385,18 +406,36 @@ async function openMyLinks() {
 }
 
 function closeMyLinks() {
+  myLinksSelected.clear();
   if (libraryEl("myLinksDialog").open) libraryEl("myLinksDialog").close();
   libraryEl("myLinksList").replaceChildren();
 }
 
+/** Links ticked in "my links" for a bulk delete; kept across a refresh while they still exist. */
+const myLinksSelected = new Set();
+let myLinksShown = [];
+
 function renderMyLinks(shares) {
   const list = libraryEl("myLinksList");
   list.replaceChildren();
+  myLinksShown = shares;
+  for (const id of [...myLinksSelected]) if (!shares.some(share => share.id === id)) myLinksSelected.delete(id);
+  libraryEl("myLinksBulk").hidden = !shares.length;
+  updateMyLinksBulk();
   if (!shares.length) { libraryText(list, "p", "هنوز لینکی نساخته‌اید. با دکمهٔ «اشتراک» برای متن لینک بسازید.", "library-empty"); return; }
   for (const share of shares) {
     const expired = share.expiresAt && new Date(share.expiresAt) <= new Date();
     const url = location.origin + share.url;
     const row = document.createElement("div"); row.className = "share-row my-link-row";
+    const pick = Object.assign(document.createElement("input"), { type: "checkbox", className: "my-link-pick", checked: myLinksSelected.has(share.id) });
+    pick.setAttribute("aria-label", `انتخاب «${share.title || "بدون عنوان"}»`);
+    pick.addEventListener("change", () => {
+      if (pick.checked) myLinksSelected.add(share.id); else myLinksSelected.delete(share.id);
+      row.classList.toggle("selected", pick.checked);
+      updateMyLinksBulk();
+    });
+    row.classList.toggle("selected", pick.checked);
+    row.append(pick);
     const info = document.createElement("div"); info.className = "share-row-info";
     const open = libraryText(info, "a", share.title || "بدون عنوان", "my-link-title");
     Object.assign(open, { href: url, target: "_blank", rel: "noopener", title: "باز کردن لینک در زبانهٔ تازه" });
@@ -426,6 +465,44 @@ function renderMyLinks(shares) {
     row.append(info, actions);
     list.append(row);
   }
+}
+
+function updateMyLinksBulk() {
+  const count = myLinksSelected.size;
+  const all = libraryEl("myLinksSelectAll");
+  all.checked = count > 0 && count === myLinksShown.length;
+  all.indeterminate = count > 0 && count < myLinksShown.length;
+  const button = libraryEl("myLinksDeleteSelected");
+  button.disabled = !count;
+  button.textContent = count ? `حذف ${count.toLocaleString("fa-IR")} لینک انتخاب‌شده` : "حذف انتخاب‌شده‌ها";
+}
+
+function selectAllMyLinks(on) {
+  myLinksSelected.clear();
+  if (on) for (const share of myLinksShown) myLinksSelected.add(share.id);
+  renderMyLinks(myLinksShown);
+}
+
+async function deleteSelectedMyLinks() {
+  const ids = [...myLinksSelected];
+  if (!ids.length) return;
+  const n = ids.length.toLocaleString("fa-IR");
+  if (!await libraryAsk({ title: "حذف لینک‌های انتخاب‌شده", description: `${n} لینک حذف شود؟ کسانی که این لینک‌ها را دارند دیگر نمی‌توانند متن‌ها را ببینند. متن‌های خودتان در زبانه‌ها و کتابخانه سر جایشان می‌مانند.`, confirm: `حذف ${n} لینک`, destructive: true })) return;
+  await bulkDeleteMyLinks({ ids });
+}
+
+async function deleteAllMyLinks() {
+  if (!await libraryAsk({ title: "حذف همهٔ لینک‌ها", description: "همهٔ لینک‌های اشتراکی که ساخته‌اید حذف شوند؟ هیچ‌کدام دیگر باز نمی‌شود و این کار برگشت ندارد. متن‌های خودتان در زبانه‌ها و کتابخانه سر جایشان می‌مانند.", confirm: "حذف همه", destructive: true })) return;
+  await bulkDeleteMyLinks({ all: true });
+}
+
+async function bulkDeleteMyLinks(body) {
+  try {
+    const { deleted } = await libraryApi("/shares", "DELETE", body);
+    myLinksSelected.clear();
+    await openMyLinks();
+    libraryToast(`${deleted.toLocaleString("fa-IR")} لینک حذف شد.`);
+  } catch (error) { libraryToast(error.message, true); }
 }
 
 async function copyMyLink(url, button) {
