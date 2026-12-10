@@ -31,6 +31,27 @@ async function libraryApi(path, method = "GET", body) {
 
 // --- shared helpers ---
 
+/* Every dialog closes when its backdrop is clicked, the same as Escape: a
+   "cancel" event first (so a pending question resolves as cancelled), then
+   close. Only a press that starts and ends outside the box counts, so
+   selecting text and releasing outside does not close it. */
+function outsideOpenDialog(event) {
+  const dialog = event.target;
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.open) return null;
+  const box = dialog.getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  return outside ? dialog : null;
+}
+let dialogPressedOutside = null;
+document.addEventListener("pointerdown", event => { dialogPressedOutside = outsideOpenDialog(event); });
+document.addEventListener("click", event => {
+  const dialog = outsideOpenDialog(event);
+  const pressed = dialogPressedOutside;
+  dialogPressedOutside = null;
+  if (!dialog || dialog !== pressed) return;
+  if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+});
+
 const ROLE_LABELS = { owner: "مالک", read: "فقط خواندن", edit: "ویرایش متن‌ها", full: "مدیریت پوشه" };
 const accessLabel = access => ROLE_LABELS[access] || access;
 const canEditRole = role => role === "owner" || role === "edit" || role === "full";
