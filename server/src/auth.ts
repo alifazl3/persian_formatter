@@ -27,6 +27,15 @@ function emailValue(value: unknown): string {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ValidationError("A valid email is required");
   return email;
 }
+/** "Chrome · Android"-style name for a new passkey, from the browser that made it. */
+function deviceLabel(userAgent: string | undefined): string {
+  const ua = userAgent ?? "";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet"
+    : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  const system = /Android/.test(ua) ? "Android" : /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad"
+    : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+  return [browser, system].filter(Boolean).join(" · ");
+}
 function object(value: unknown): Json {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new ValidationError("Invalid passkey response");
   return value as Json;
@@ -173,7 +182,9 @@ export function createAuthRouter(pool: Pool, adminEmails: readonly string[] = []
     const existing = await pool.query("SELECT id FROM owners WHERE email=$1", [email]);
     if (existing.rows.length && existing.rows[0].id !== current.id) throw new AppError(409, "ACCOUNT_EXISTS", "This email already has an account");
     const value = await challenge(req, res, "register", email, current.id);
-    res.json({ challenge: value, rp: { name: "Pretty Text Viewer", id: rpId(req) }, user: { id: b64(Buffer.from(current.id)), name: email, displayName: email }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 300000, attestation: "none", authenticatorSelection: { residentKey: "preferred", userVerification: "required" } });
+    // A signed-in account adding another passkey: don't let the same authenticator register twice.
+    const own = await pool.query<{ id: string }>("SELECT id FROM webauthn_credentials WHERE owner_id=$1", [current.id]);
+    res.json({ excludeCredentials: own.rows.map(row => ({ id: row.id, type: "public-key" })), challenge: value, rp: { name: "Pretty Text Viewer", id: rpId(req) }, user: { id: b64(Buffer.from(current.id)), name: email, displayName: email }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 300000, attestation: "none", authenticatorSelection: { residentKey: "preferred", userVerification: "required" } });
   }));
   router.post("/auth/register/verify", wrap(async (req, res) => {
     const stored = await takeChallenge(req, "register");
@@ -185,7 +196,7 @@ export function createAuthRouter(pool: Pool, adminEmails: readonly string[] = []
       await client.query("BEGIN");
       const updated = await client.query("UPDATE owners SET email=$1 WHERE id=$2 AND (email IS NULL OR email=$1)", [stored.email, who.id]);
       if (!updated.rowCount) throw badAuth();
-      await client.query("INSERT INTO webauthn_credentials(id,owner_id,public_key,sign_count) VALUES($1,$2,$3,$4)", [verified.id, who.id, verified.key, verified.count]);
+      await client.query("INSERT INTO webauthn_credentials(id,owner_id,public_key,sign_count,label) VALUES($1,$2,$3,$4,$5)", [verified.id, who.id, verified.key, verified.count, deviceLabel(req.headers["user-agent"])]);
       await client.query("COMMIT");
     } catch (error) { await client.query("ROLLBACK"); if ((error as {code?: string}).code === "23505") throw new AppError(409, "ACCOUNT_EXISTS", "Email or passkey already registered"); throw error; }
     finally { client.release(); }
@@ -209,7 +220,7 @@ export function createAuthRouter(pool: Pool, adminEmails: readonly string[] = []
     const session = token(); const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      await client.query("UPDATE webauthn_credentials SET sign_count=$1 WHERE id=$2", [count, id]);
+      await client.query("UPDATE webauthn_credentials SET sign_count=$1, last_used_at=now() WHERE id=$2", [count, id]);
       await client.query("INSERT INTO sessions(token_hash,owner_id,expires_at) VALUES($1,$2,now()+interval '90 days')", [hash(session), credential.owner_id]);
       if (old && !old.email && old.id !== credential.owner_id) {
         // Move the guest's library and shared-folder memberships to the account.
@@ -226,6 +237,33 @@ export function createAuthRouter(pool: Pool, adminEmails: readonly string[] = []
     } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
     setCookie(req, res, cookieName, session, 90 * 86400);
     res.json({ email: stored.email });
+  }));
+  // The signed-in account's passkeys. Adding one reuses /auth/register with the account's own email.
+  async function account(req: Request, res: Response): Promise<Principal & { email: string }> {
+    const who = await principal(req, res, false);
+    if (!who?.email) throw new AppError(401, "SIGN_IN_REQUIRED", "Sign in to manage passkeys");
+    return who as Principal & { email: string };
+  }
+  router.get("/auth/passkeys", wrap(async (req, res) => {
+    const who = await account(req, res);
+    const { rows } = await pool.query<{ id: string; label: string | null; created_at: Date; last_used_at: Date | null }>(
+      "SELECT id, label, created_at, last_used_at FROM webauthn_credentials WHERE owner_id=$1 ORDER BY created_at", [who.id]);
+    res.json({ passkeys: rows.map(row => ({ id: row.id, label: row.label || "", createdAt: row.created_at, lastUsedAt: row.last_used_at })) });
+  }));
+  router.delete("/auth/passkeys/:id", wrap(async (req, res) => {
+    const who = await account(req, res);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Lock the account so two removals at once can't leave it with no passkey.
+      await client.query("SELECT 1 FROM owners WHERE id=$1 FOR UPDATE", [who.id]);
+      const { rows } = await client.query<{ id: string }>("SELECT id FROM webauthn_credentials WHERE owner_id=$1", [who.id]);
+      if (!rows.some(row => row.id === req.params.id)) throw new AppError(404, "NOT_FOUND", "Passkey not found");
+      if (rows.length === 1) throw new AppError(409, "LAST_PASSKEY", "The last passkey cannot be removed");
+      await client.query("DELETE FROM webauthn_credentials WHERE id=$1 AND owner_id=$2", [req.params.id, who.id]);
+      await client.query("COMMIT");
+    } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+    res.status(204).end();
   }));
   router.post("/auth/logout", wrap(async (req, res) => {
     const raw = cookie(req, cookieName);
