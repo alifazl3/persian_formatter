@@ -16,12 +16,12 @@ services:
   app:
     build: .
     environment:
-      PORT: "80"
+      PORT: "8080"
       PUBLIC_DIR: /app/public
       DATABASE_URL: postgres://postgres:mysecretpassword@postgres:5432/persian_formatter
       MAX_CONTENT_LENGTH: "200000"
     ports:
-      - "8080:80"
+      - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
