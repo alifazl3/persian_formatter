@@ -101,6 +101,7 @@
 }
 .library-panel .library-icon-button { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; padding: 5px; border: 0; background: transparent; color: var(--muted); }
 .library-panel .library-icon-button:hover { background: var(--glow); color: var(--accent); }
+.library-menu[hidden] { display: none; }
 .library-menu { position: fixed; z-index: 90; display: grid; min-width: 180px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 36px rgba(0,0,0,.35); direction: rtl; }
 .library-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; text-align: right; box-shadow: none; cursor: pointer; }
 .library-menu-item svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--muted); }
