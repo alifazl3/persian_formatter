@@ -3,6 +3,14 @@ include:
   - project: kadkhoda/ci-templates
     ref: v1.2.0
     file: static.yml
+# The page corner shows the VERSION file; a tag must match it, or nothing is built or deployed.
+version-matches-tag:
+  stage: check
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - 'test "$(tr -d "[:space:]" < VERSION)" = "$CI_COMMIT_TAG" || { echo "VERSION is $(cat VERSION) but the tag is $CI_COMMIT_TAG - set VERSION first"; exit 1; }'
 variables:
   DEPLOY_REPO: alifazl/persian-formatter/deployments
   DEPLOY_APP: persian-formatter
