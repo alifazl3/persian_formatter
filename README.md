@@ -88,6 +88,15 @@ npm run typecheck --prefix server
 TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/test npm run test:integration --prefix server
 ```
 
+## انتشار نسخه
+
+نسخهٔ در حال اجرا در گوشهٔ پایین صفحه دیده می‌شود (`GET /api/version`). سرور آن را از فایل `VERSION` کنار `index.html` می‌خواند؛ متغیر `APP_VERSION` بر آن مقدم است. انتشار روی production با تگ `vX.Y.Z` روی `master` در GitLab انجام می‌شود (`.gitlab-ci.yml`). مراحل:
+
+1. `VERSION` را به شمارهٔ تازه برسان (مثلاً `v1.0.3`) و commit کن.
+2. همان commit را روی `master` بفرست و تگ هم‌نام بزن: `git tag -a v1.0.3 -m "…" && git push origin master v1.0.3`.
+
+اگر تگ با `VERSION` یکی نباشد، کار `version-matches-tag` در CI شکست می‌خورد و چیزی ساخته یا منتشر نمی‌شود.
+
 ## اجرا با Docker Compose (پیشنهادی)
 
 این هم اپ و هم یک Postgres را بالا می‌آورد و جدول‌ها خودکار ساخته می‌شوند:
@@ -119,6 +128,7 @@ npm run dev          # یا: npm run build && npm start
 | `PUBLIC_DIR` | ریشهٔ مخزن | پوشهٔ شامل `index.html` |
 | `MAX_CONTENT_LENGTH` | `200000` | حداکثر طول متن قابل اشتراک |
 | `ADMIN_TOKEN` | *(خالی)* | توکن هدر `x-admin-token` برای `GET /api/reports`؛ خالی = endpoint غیرفعال |
+| `APP_VERSION` | محتوای `VERSION` | نسخه‌ای که گوشهٔ صفحه نشان داده می‌شود |
 | `ADMIN_EMAILS` | `fazlolahiali@gmail.com` | ایمیل‌هایی که به داشبورد مدیریت دسترسی دارند، جدا با ویرگول؛ خالی = داشبورد خاموش |
 | `WEBAUTHN_ORIGIN` | مبدأ درخواست | مبدأ دقیق مرورگر، مانند `https://example.com`؛ برای دیپلوی پشت پراکسی تنظیم شود |
 | `WEBAUTHN_RP_ID` | دامنهٔ `WEBAUTHN_ORIGIN` | دامنهٔ ثبت passkey، بدون پروتکل و پورت |

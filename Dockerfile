@@ -34,7 +34,7 @@ COPY --from=prod-deps /app/server/node_modules ./node_modules
 COPY --from=build /app/server/dist ./dist
 COPY server/package.json ./
 # The static frontend lives in its own dir so only these assets are served.
-COPY index.html /app/public/index.html
+COPY index.html VERSION /app/public/
 COPY library.js workspace.js virastar.js reader.js admin.js find.js library.css admin.css /app/public/
 # PWA assets (manifest, service worker, icons).
 COPY manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png apple-touch-icon.png /app/public/

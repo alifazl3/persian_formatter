@@ -19,6 +19,11 @@ export function createApp(
   const app = express();
   app.use(express.json({ limit: "1mb" }));
 
+  // The running release, shown in the page corner (not cached: it changes on deploy).
+  app.get("/api/version", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ version: config.version });
+  });
   app.use("/api", createApiRouter(shareHandler, reportHandler));
   app.use("/api", authRouter);
   app.use("/api", libraryRouter);
