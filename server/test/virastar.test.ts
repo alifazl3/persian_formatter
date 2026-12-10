@@ -45,3 +45,31 @@ test("changes are counted by kind and clean text is stable", () => {
   assert.equal(result.changes.punctuation, 1);
   assert.equal(clean(result.text).total, 0, "running twice changes nothing more");
 });
+
+// JSON round trip: objects made inside the vm context have another prototype.
+const digits = (text: string, to: "fa" | "en") => JSON.parse(runInContext(`JSON.stringify(convertDigits(${JSON.stringify(text)}, ${JSON.stringify(to)}))`, context)) as { text: string; count: number };
+
+test("digits to Persian: Persian text, dates and list numbers", () => {
+  assert.deepEqual(digits("سال 1404 و ساعت 10:30", "fa"), { text: "سال ۱۴۰۴ و ساعت ۱۰:۳۰", count: 3 });
+  assert.equal(digits("1. اول\n2. دوم", "fa").text, "۱. اول\n۲. دوم");
+  assert.equal(digits("تاریخ 1404/09/19", "fa").text, "تاریخ ۱۴۰۴/۰۹/۱۹");
+});
+
+test("digits to Persian: numbers that belong to Latin text stay", () => {
+  assert.equal(digits("ویروس COVID-19 و H2O و v2.0", "fa").text, "ویروس COVID-19 و H2O و v2.0");
+  assert.equal(digits("گوشی iPhone 15 را خرید و 3 تا", "fa").text, "گوشی iPhone 15 را خرید و ۳ تا");
+});
+
+test("digits to English: Persian and Arabic digits", () => {
+  assert.deepEqual(digits("سال ۱۴۰۴ و ٣ کتاب", "en"), { text: "سال 1404 و 3 کتاب", count: 2 });
+});
+
+test("digits: code, math and links are untouched", () => {
+  const text = "عدد 12 و `x = 34` و $5+6$ و https://x.ir/page/78 و ```\n90\n```";
+  assert.equal(digits(text, "fa").text, "عدد ۱۲ و `x = 34` و $5+6$ و https://x.ir/page/78 و ```\n90\n```");
+  assert.equal(digits("عدد ۱۲ و `۳۴`", "en").text, "عدد 12 و `۳۴`");
+});
+
+test("digits: nothing to convert", () => {
+  assert.deepEqual(digits("فقط متن", "fa"), { text: "فقط متن", count: 0 });
+});

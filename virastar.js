@@ -54,5 +54,38 @@
     return { text, changes, total };
   }
 
+  // --- digits: Persian ۰-۹ ⇄ English 0-9 ---
+
+  const LATIN = /[A-Za-z]/;
+  const toPersian = d => String.fromCharCode(d.charCodeAt(0) - 48 + 0x6F0);
+  const toEnglish = d => String.fromCharCode((d.charCodeAt(0) >= 0x6F0 ? d.charCodeAt(0) - 0x6F0 : d.charCodeAt(0) - 0x660) + 48);
+
+  /**
+   * Converts digits outside code, math and links. To Persian, numbers that belong
+   * to Latin text stay as they are: a token with Latin letters in it (H2O,
+   * COVID-19, v2.0) or a number right after a Latin word (iPhone 15).
+   * Returns the text and how many numbers changed.
+   */
+  function convertDigits(input, to) {
+    let count = 0;
+    const convert = part => {
+      if (to === "en") return part.replace(/[۰-۹٠-٩]+/g, run => { count += 1; return run.replace(/./g, toEnglish); });
+      return part.replace(/(\S*?)([0-9]+)(\S*)/g, (token, before, run, after, offset, whole) => {
+        const prev = whole.slice(0, offset).match(/(\S+)\s+$/);
+        if (LATIN.test(before + after) || (prev && LATIN.test(prev[1].slice(-1)))) return token;
+        count += 1;
+        return before + run.replace(/./g, toPersian) + after.replace(/[0-9]+/g, more => { count += 1; return more.replace(/./g, toPersian); });
+      });
+    };
+    let text = "", last = 0;
+    for (const match of String(input).matchAll(PROTECTED)) {
+      text += convert(input.slice(last, match.index)) + match[0];
+      last = match.index + match[0].length;
+    }
+    text += convert(input.slice(last));
+    return { text, count };
+  }
+
+  global.convertDigits = convertDigits;
   global.persianCleanup = persianCleanup;
 })(typeof window !== "undefined" ? window : globalThis);

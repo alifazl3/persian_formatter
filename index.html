@@ -2650,7 +2650,7 @@
 
         <div class="tool-group">
           <span class="tool-group-label">ویرایش</span>
-          <button class="cleanup" type="button" onclick="cleanupPersian()" title="ویرایش فارسی: نیم‌فاصله، ی و ک، علائم نگارشی (V)">
+          <button class="cleanup" type="button" onclick="cleanupPersian()" title="ویرایش فارسی: نیم‌فاصله، ی و ک، علائم نگارشی، اعداد (V)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 4 5 5L9 20H4v-5L15 4Z"></path>
               <path d="M19 2v3M17.5 3.5h3M5 3v2M4 4h2"></path>
@@ -3070,7 +3070,7 @@
       <div class="kbd-row"><span>متن تازه در زبانهٔ جدید</span><span class="keys"><kbd class="kbd">N</kbd></span></div>
       <div class="kbd-row"><span>ذخیره در کتابخانه</span><span class="keys"><kbd class="kbd">⌘S</kbd></span></div>
       <div class="kbd-row"><span>چسباندن از کلیپ‌بورد</span><span class="keys"><kbd class="kbd">P</kbd></span></div>
-      <div class="kbd-row"><span>ویرایش فارسی (نیم‌فاصله، ی و ک، علائم)</span><span class="keys"><kbd class="kbd">V</kbd></span></div>
+      <div class="kbd-row"><span>ویرایش فارسی (نیم‌فاصله، ی و ک، علائم، تبدیل اعداد)</span><span class="keys"><kbd class="kbd">V</kbd></span></div>
       <div class="kbd-row"><span>بارگذاری فایل</span><span class="keys"><kbd class="kbd">U</kbd></span></div>
       <div class="kbd-row"><span>کپی ورودی</span><span class="keys"><kbd class="kbd">I</kbd></span></div>
       <div class="kbd-row"><span>کپی خروجی</span><span class="keys"><kbd class="kbd">C</kbd></span></div>
@@ -3897,21 +3897,34 @@
     // Persian cleanup (virastar.js). The fix goes through the editor's own
     // undo stack, so Ctrl/⌘+Z brings the previous text back.
     const CLEANUP_LABELS = { arabic: "حرف و عدد عربی", tatweel: "کشیدگی حروف", zwnj: "نیم‌فاصله", punctuation: "علامت نگارشی", spacing: "فاصله" };
+    const DIGITS_KEY = "pf_digits_choice";
     async function cleanupPersian() {
       const text = input.value;
       if (!text.trim()) { libraryToast("ابتدا متنی وارد کنید.", true); return; }
       const result = persianCleanup(text);
-      if (!result.total) { libraryToast("متن مرتب است؛ چیزی برای اصلاح پیدا نشد."); return; }
+      // Digits are a choice, not a fix: offer converting them either way.
+      const toFa = convertDigits(result.text, "fa"), toEn = convertDigits(result.text, "en");
+      if (!result.total && !toFa.count && !toEn.count) { libraryToast("متن مرتب است؛ چیزی برای اصلاح پیدا نشد."); return; }
       const summary = Object.entries(result.changes)
         .filter(([, count]) => count)
         .map(([kind, count]) => `${count.toLocaleString("fa-IR")} ${CLEANUP_LABELS[kind]}`)
         .join("، ");
-      const ok = await libraryAsk({
+      const options = [{ value: "keep", label: "دست نخورند" }];
+      if (toFa.count) options.push({ value: "fa", label: `همه فارسی شوند: ۱۲۳ (${toFa.count.toLocaleString("fa-IR")} عدد)` });
+      if (toEn.count) options.push({ value: "en", label: `همه انگلیسی شوند: 123 (${toEn.count.toLocaleString("fa-IR")} عدد)` });
+      let remembered = "keep";
+      try { remembered = localStorage.getItem(DIGITS_KEY) || "keep"; } catch (_) { /* Optional convenience. */ }
+      const choice = await libraryAsk({
         title: "ویرایش فارسی",
-        description: `${summary} اصلاح می‌شود. کد، فرمول و لینک‌ها دست نمی‌خورند. بعداً با Ctrl/⌘+Z برمی‌گردد.`,
+        description: `${summary ? `${summary} اصلاح می‌شود.` : "حروف، نیم‌فاصله و علامت‌ها مرتب‌اند."} کد، فرمول و لینک‌ها دست نمی‌خورند. بعداً با Ctrl/⌘+Z برمی‌گردد.`,
+        ...(options.length > 1 ? { label: "اعداد", options, value: options.some(o => o.value === remembered) ? remembered : "keep" } : {}),
         confirm: "اعمال",
       });
-      if (!ok) return;
+      if (!choice) return;
+      const digitsTo = typeof choice === "string" ? choice : "keep";
+      try { if (options.length > 1) localStorage.setItem(DIGITS_KEY, digitsTo); } catch (_) { /* Optional convenience. */ }
+      const finalText = digitsTo === "fa" ? toFa.text : digitsTo === "en" ? toEn.text : result.text;
+      if (finalText === text) { libraryToast("چیزی برای تغییر نماند."); return; }
       // A hidden (collapsed) textarea cannot take an undoable edit; show it
       // for the edit and restore the view afterwards.
       const shell = document.getElementById("inputShell");
@@ -3920,8 +3933,8 @@
       shell.classList.remove("collapsed");
       input.focus();
       input.select();
-      if (!document.execCommand("insertText", false, result.text)) {
-        input.value = result.text;
+      if (!document.execCommand("insertText", false, finalText)) {
+        input.value = finalText;
         input.dispatchEvent(new Event("input"));
       }
       input.setSelectionRange(0, 0);

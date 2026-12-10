@@ -1,6 +1,6 @@
 // Service worker: offline app shell + asset caching. Bump CACHE on releases
 // that change cached static assets.
-const CACHE = "pf-v42";
+const CACHE = "pf-v43";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
