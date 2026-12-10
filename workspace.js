@@ -19,7 +19,7 @@ function deriveTitle(content) {
   return line ? line.slice(0, 80) : "";
 }
 const shortTitle = title => title.length > 40 ? `${title.slice(0, 40).trim()}…` : title;
-function tabTitle(tab) { if (tab.kind === "date") return "تبدیل تاریخ"; if (tab.kind === "admin") return "داشبورد مدیریت"; return tab.doc?.title || deriveTitle(tab.content) || "متن تازه"; }
+function tabTitle(tab) { if (tab.kind === "date") return "تبدیل تاریخ"; if (tab.kind === "admin") return "داشبورد مدیریت"; if (tab.kind === "log") return "لاگ"; return tab.doc?.title || deriveTitle(tab.content) || "متن تازه"; }
 
 /** The saved state a tab is linked to; `content` is the last saved body. */
 function docState(doc) {
@@ -33,7 +33,7 @@ function parseTabs(list) {
   for (const raw of Array.isArray(list) ? list : []) {
     if (typeof raw?.id !== "string" || typeof raw.content !== "string") continue;
     const tab = { id: raw.id, content: raw.content, doc: null };
-    if (raw.kind === "date" || raw.kind === "admin") tab.kind = raw.kind;
+    if (raw.kind === "date" || raw.kind === "admin" || raw.kind === "log") tab.kind = raw.kind;
     if (raw.doc && typeof raw.doc.id === "string") {
       // Clean tabs store their body once; the saved baseline equals the content.
       tab.doc = { ...raw.doc, content: typeof raw.doc.content === "string" ? raw.doc.content : raw.content };
@@ -137,6 +137,13 @@ function openAdminTab() {
   if (tab) selectTab(tab.id);
 }
 
+/** The "خواندن لاگ" button (Digit 3): the log reader tab, opened once and focused afterwards. Its pasted log is the tab's content. */
+function openLogTab() {
+  const existing = workspace.tabs.find(tab => tab.kind === "log");
+  const tab = existing || createTab({ kind: "log" });
+  if (tab) selectTab(tab.id);
+}
+
 /** Closes the admin tab once the account turns out not to be an admin (e.g. after signing out). */
 function workspaceDropAdminTab() {
   const tab = workspace.tabs.find(item => item.kind === "admin");
@@ -155,7 +162,7 @@ function startingTab() {
   let previous = null;
   try { previous = sessionStorage.getItem(ACTIVE_TAB_KEY); } catch (_) { /* Optional. */ }
   const tab = previous && workspace.tabs.find(item => item.id === previous);
-  if (tab && isTextTab(tab)) return tab;
+  if (tab && (isTextTab(tab) || tab.kind === "log")) return tab;
   return startOnBlankTab();
 }
 
