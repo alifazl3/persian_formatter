@@ -2955,6 +2955,13 @@
           <button type="button" id="logoutBtn" onclick="logoutAccount()" hidden>خروج از حساب</button>
         </div>
       </form>
+      <section id="passkeySection" class="passkey-section" aria-labelledby="passkeyTitle" hidden>
+        <h3 id="passkeyTitle">passkeyهای شما</h3>
+        <p id="passkeyWarning" class="passkey-warning" hidden>فقط یک passkey دارید. اگر این دستگاه گم یا عوض شود، دیگر نمی‌توانید وارد حساب شوید. روی گوشی یا دستگاه دیگری هم یک passkey بسازید.</p>
+        <div id="passkeyList" class="share-list"></div>
+        <button type="button" id="addPasskeyBtn" class="passkey-add" onclick="addPasskey()">افزودن passkey دیگر</button>
+        <p class="passkey-hint">مرورگر می‌پرسد passkey کجا ساخته شود: روی همین دستگاه، یک کلید امنیتی، یا گوشی دیگر با اسکن کد QR.</p>
+      </section>
       <p id="accountMessage" class="library-message" role="status"></p>
       <button type="button" class="account-close" onclick="closeAccount()">بستن</button>
     </div>

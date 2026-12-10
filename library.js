@@ -982,16 +982,36 @@ async function refreshIdentity() {
   libraryEl("accountSummary").textContent = identity.email || "لاگین";
   libraryEl("accountState").textContent = identity.email ? `واردشده با ${identity.email}` : "بدون ورود هم می‌توانید متن‌ها را ذخیره کنید؛ آن‌ها در همین مرورگر می‌مانند. برای دسترسی از دستگاه‌های دیگر، با ایمیل و passkey ادامه دهید.";
   libraryEl("logoutBtn").hidden = !identity.email;
-  libraryEl("accountEmail").value = identity.email || "";
+  // Signed out: keep whatever the person already started typing.
+  if (identity.email) libraryEl("accountEmail").value = identity.email;
+  accountIdentityEmail = identity.email || null;
+  if (!accountIdentityEmail) libraryEl("passkeySection").hidden = true;
   window.setAdminAccess?.(!!identity.admin);
 }
 async function openAccount() {
   libraryEl("accountMessage").textContent = "";
   libraryEl("accountDialog").showModal();
-  try { await refreshIdentity(); } catch (error) { libraryNotice(error.message, true, "accountMessage"); }
+  try { await refreshIdentity(); await loadPasskeys(); } catch (error) { libraryNotice(error.message, true, "accountMessage"); }
   if (libraryEl("accountDialog").open && !libraryEl("accountDialog").classList.contains("authenticated")) libraryEl("accountEmail").focus();
 }
 function closeAccount() { if (libraryEl("accountDialog").open) libraryEl("accountDialog").close(); }
+/** Runs navigator.credentials.create for /auth/register/options and returns the body /verify expects. */
+async function createPasskeyResponse(options) {
+  options.challenge = b64decode(options.challenge);
+  options.user.id = b64decode(options.user.id);
+  options.excludeCredentials = (options.excludeCredentials || []).map(c => ({ ...c, id: b64decode(c.id) }));
+  const credential = await navigator.credentials.create({ publicKey: options });
+  if (!credential) throw new Error("درخواست passkey لغو شد.");
+  return { id: credential.id, type: credential.type, response: { clientDataJSON: b64encode(credential.response.clientDataJSON), attestationObject: b64encode(credential.response.attestationObject) } };
+}
+
+/** Browsers report a cancelled or refused passkey prompt as NotAllowedError; say that plainly. */
+function passkeyErrorMessage(error) {
+  if (error?.name === "NotAllowedError") return "ساخت passkey لغو شد یا اجازه داده نشد.";
+  if (error?.name === "InvalidStateError") return "این دستگاه از قبل یک passkey برای این حساب دارد. دستگاه یا گوشی دیگری را انتخاب کنید.";
+  return error?.message || "passkey ساخته نشد.";
+}
+
 async function passkeyFlow() {
   if (!window.PublicKeyCredential || !navigator.credentials) { libraryNotice("این مرورگر از passkey پشتیبانی نمی‌کند یا صفحه با اتصال امن باز نشده است.", true, "accountMessage"); return; }
   const buttons = [...libraryEl("accountDialog").querySelectorAll("button")]; buttons.forEach(b => b.disabled = true);
@@ -1005,31 +1025,83 @@ async function passkeyFlow() {
       mode = "register";
       options = await libraryApi("/auth/register/options", "POST", { email });
     }
-    options.challenge = b64decode(options.challenge);
-    let credential;
-    if (mode === "register") {
-      options.user.id = b64decode(options.user.id);
-      credential = await navigator.credentials.create({ publicKey: options });
-    } else {
+    let response;
+    if (mode === "register") response = await createPasskeyResponse(options);
+    else {
+      options.challenge = b64decode(options.challenge);
       options.allowCredentials = options.allowCredentials.map(c => ({ ...c, id: b64decode(c.id) }));
-      credential = await navigator.credentials.get({ publicKey: options });
+      const credential = await navigator.credentials.get({ publicKey: options });
+      if (!credential) throw new Error("درخواست passkey لغو شد.");
+      response = { id: credential.id, type: credential.type, response: {
+        clientDataJSON: b64encode(credential.response.clientDataJSON),
+        authenticatorData: b64encode(credential.response.authenticatorData),
+        signature: b64encode(credential.response.signature),
+      } };
     }
-    if (!credential) throw new Error("درخواست passkey لغو شد.");
-    const response = { id: credential.id, type: credential.type, response: { clientDataJSON: b64encode(credential.response.clientDataJSON) } };
-    if (mode === "register") response.response.attestationObject = b64encode(credential.response.attestationObject);
-    else { response.response.authenticatorData = b64encode(credential.response.authenticatorData); response.response.signature = b64encode(credential.response.signature); }
     await libraryApi(`/auth/${mode}/verify`, "POST", response);
     await refreshIdentity(); await refreshLibrary();
     closeAccount();
     libraryToast("حساب آماده است.");
-  } catch (error) { libraryNotice(error.message, true, "accountMessage"); }
+  } catch (error) { libraryNotice(passkeyErrorMessage(error), true, "accountMessage"); }
   finally { buttons.forEach(b => b.disabled = false); }
+}
+
+// --- the account's passkeys ---
+
+let accountIdentityEmail = null;
+
+async function loadPasskeys() {
+  const section = libraryEl("passkeySection");
+  section.hidden = !accountIdentityEmail;
+  if (!accountIdentityEmail) return;
+  const list = libraryEl("passkeyList");
+  try {
+    const { passkeys } = await libraryApi("/auth/passkeys");
+    list.replaceChildren();
+    libraryEl("passkeyWarning").hidden = passkeys.length !== 1;
+    passkeys.forEach((key, index) => {
+      const row = document.createElement("div"); row.className = "share-row";
+      const info = document.createElement("div"); info.className = "share-row-info";
+      libraryText(info, "strong", key.label || `passkey ${(index + 1).toLocaleString("fa-IR")}`);
+      libraryText(info, "small", [`ساخته‌شده ${libraryDate(key.createdAt)}`, key.lastUsedAt ? `آخرین ورود ${libraryDate(key.lastUsedAt)}` : "هنوز با آن وارد نشده‌اید"].join(" · "));
+      const remove = libraryButton("حذف", () => removePasskey(key, index), "share-row-action danger");
+      if (passkeys.length === 1) { remove.disabled = true; remove.title = "آخرین passkey حساب را نمی‌شود حذف کرد."; }
+      remove.setAttribute("aria-label", `حذف ${key.label || "passkey"}`);
+      row.append(info, remove);
+      list.append(row);
+    });
+  } catch (error) { list.replaceChildren(); libraryText(list, "p", error.message, "library-empty"); }
+}
+
+async function addPasskey() {
+  if (!window.PublicKeyCredential || !navigator.credentials) { libraryNotice("این مرورگر از passkey پشتیبانی نمی‌کند یا صفحه با اتصال امن باز نشده است.", true, "accountMessage"); return; }
+  const button = libraryEl("addPasskeyBtn");
+  button.disabled = true;
+  libraryEl("accountMessage").textContent = "";
+  try {
+    const options = await libraryApi("/auth/register/options", "POST", { email: accountIdentityEmail });
+    await libraryApi("/auth/register/verify", "POST", await createPasskeyResponse(options));
+    await loadPasskeys();
+    libraryNotice("passkey تازه اضافه شد. حالا از آن دستگاه هم می‌توانید وارد شوید.", false, "accountMessage");
+  } catch (error) { libraryNotice(passkeyErrorMessage(error), true, "accountMessage"); }
+  finally { button.disabled = false; }
+}
+
+async function removePasskey(key, index) {
+  const name = key.label || `passkey ${(index + 1).toLocaleString("fa-IR")}`;
+  if (!await libraryAsk({ title: "حذف passkey", description: `«${name}» حذف شود؟ بعد از آن با این passkey نمی‌توانید وارد حساب شوید. passkeyهای دیگر و متن‌هایتان سر جایشان می‌مانند.`, confirm: "حذف passkey", destructive: true })) return;
+  try {
+    await libraryApi(`/auth/passkeys/${encodeURIComponent(key.id)}`, "DELETE");
+    await loadPasskeys();
+    libraryToast("passkey حذف شد.");
+  } catch (error) { libraryNotice(error.code === "LAST_PASSKEY" ? "آخرین passkey حساب را نمی‌شود حذف کرد." : error.message, true, "accountMessage"); }
 }
 async function logoutAccount() {
   try {
     await libraryApi("/auth/logout", "POST");
     // Saved documents belong to the account; keep only unsaved drafts here.
     workspaceForgetSavedDocuments();
+    libraryEl("accountEmail").value = "";
     await refreshIdentity(); await refreshLibrary();
     closeAccount(); libraryToast("خارج شدید.");
   } catch (error) { libraryNotice(error.message, true, "accountMessage"); }

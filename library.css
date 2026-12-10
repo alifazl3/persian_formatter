@@ -185,6 +185,12 @@
 .account-avatar { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: var(--panel-soft); color: var(--accent); }
 .account-avatar svg { width: 19px; height: 19px; }
 .account-summary-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.passkey-section { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.passkey-section h3 { margin: 0; color: var(--text); font-size: 14px; font-weight: 800; }
+.passkey-warning { margin: 0; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--text); font-size: 12px; line-height: 1.8; }
+.passkey-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.account-panel .passkey-add { justify-self: start; }
+.passkey-section .share-row-action.danger { color: var(--danger); }
 .account-panel #accountState { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
 .account-email-label { display: grid; gap: 5px; margin: 12px 0; color: var(--muted); font-size: 12px; }
 .account-email-label input { width: 100%; }

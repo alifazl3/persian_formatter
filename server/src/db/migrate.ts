@@ -137,5 +137,9 @@ export async function migrate(pool: Pool): Promise<void> {
     ALTER TABLE shares ADD COLUMN IF NOT EXISTS live BOOLEAN NOT NULL DEFAULT false;
     -- Admins mark problem reports as handled from the dashboard.
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+    -- An account can hold several passkeys; each remembers where it was made
+    -- (browser and system) and when it last signed in, so the owner can tell them apart.
+    ALTER TABLE webauthn_credentials ADD COLUMN IF NOT EXISTS label TEXT;
+    ALTER TABLE webauthn_credentials ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ;
   `);
 }
