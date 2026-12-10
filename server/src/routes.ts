@@ -11,6 +11,7 @@ export function createApiRouter(
 
   router.post("/shares", shareHandler.create);
   router.get("/shares", shareHandler.list);
+  router.delete("/shares", shareHandler.removeMany);
   router.get("/shares/:id", shareHandler.get);
   router.patch("/shares/:id", shareHandler.update);
   router.delete("/shares/:id", shareHandler.remove);

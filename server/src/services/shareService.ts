@@ -6,6 +6,8 @@ import { sharePreview } from "./sharePreview";
 
 /** Expiry choices offered in "my links"; null removes the expiry. */
 const EXPIRY_DAYS = [1, 7, 30];
+const SHARE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_BULK = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Changes the owner can make to a link from "my links". */
@@ -84,6 +86,17 @@ export class ShareService {
       throw new NotFoundError("Share not found");
     }
     return this.summary(share);
+  }
+
+  /** "My links" bulk delete: `{ ids: [...] }` for a selection, `{ all: true }` for every link. */
+  async deleteShares(ownerId: string, body: { ids?: unknown; all?: unknown }): Promise<number> {
+    if (body.all === true) return this.repository.deleteMany(ownerId, null);
+    const ids = body.ids;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BULK
+      || !ids.every(id => typeof id === "string" && SHARE_ID.test(id))) {
+      throw new ValidationError(`\`ids\` must be 1–${MAX_BULK} share ids, or send \`all: true\``);
+    }
+    return this.repository.deleteMany(ownerId, [...new Set(ids as string[])]);
   }
 
   async deleteShare(ownerId: string, id: string): Promise<void> {

@@ -2902,6 +2902,11 @@
   <dialog id="myLinksDialog" class="library-dialog share-dialog" aria-labelledby="myLinksTitle">
     <h2 id="myLinksTitle">لینک‌های اشتراک من</h2>
     <p class="share-intro">لینک‌هایی که با دکمهٔ «اشتراک» ساخته‌اید. هر لینک نسخهٔ لحظهٔ اشتراک را نشان می‌دهد؛ اگر از متنی ذخیره‌شده ساخته شده باشد، با «همیشه آخرین نسخه» هر ذخیرهٔ بعدی هم در لینک دیده می‌شود. می‌توانید برای لینک زمان انقضا بگذارید یا حذفش کنید تا دیگر باز نشود. بازدیدهای خودتان شمرده نمی‌شود.</p>
+    <div id="myLinksBulk" class="my-links-bulk" hidden>
+      <label class="my-links-select-all"><input type="checkbox" id="myLinksSelectAll" onchange="selectAllMyLinks(this.checked)" /> انتخاب همه</label>
+      <button type="button" id="myLinksDeleteSelected" class="share-row-action danger" onclick="deleteSelectedMyLinks()" disabled>حذف انتخاب‌شده‌ها</button>
+      <button type="button" class="share-row-action danger" onclick="deleteAllMyLinks()">حذف همه</button>
+    </div>
     <div id="myLinksList" class="share-list"></div>
     <div class="library-dialog-actions"><button type="button" onclick="closeMyLinks()">بستن</button></div>
   </dialog>

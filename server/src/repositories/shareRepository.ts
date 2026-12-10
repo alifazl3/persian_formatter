@@ -11,6 +11,8 @@ export interface ShareRepository {
   listByOwner(ownerId: string): Promise<Share[]>;
   update(id: string, ownerId: string, changes: { expiresAt?: Date | null; live?: boolean }): Promise<Share | null>;
   delete(id: string, ownerId: string): Promise<boolean>;
+  /** Deletes the owner's links among `ids`, or all of them when `ids` is null; returns how many went. */
+  deleteMany(ownerId: string, ids: string[] | null): Promise<number>;
   /** Whether the user may read the saved document (own, or in a folder they own or belong to). */
   canReadDocument(documentId: string, userId: string): Promise<boolean>;
 }
@@ -105,6 +107,14 @@ export class PgShareRepository implements ShareRepository {
   async delete(id: string, ownerId: string): Promise<boolean> {
     const { rowCount } = await this.pool.query("DELETE FROM shares WHERE id = $1 AND owner_id = $2", [id, ownerId]);
     return (rowCount ?? 0) > 0;
+  }
+
+  async deleteMany(ownerId: string, ids: string[] | null): Promise<number> {
+    const { rowCount } = await this.pool.query(
+      "DELETE FROM shares WHERE owner_id = $1 AND ($2::text[] IS NULL OR id = ANY($2::text[]))",
+      [ownerId, ids]
+    );
+    return rowCount ?? 0;
   }
 
   async canReadDocument(documentId: string, userId: string): Promise<boolean> {

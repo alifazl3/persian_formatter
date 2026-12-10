@@ -98,6 +98,17 @@ export class ShareHandler {
     }
   };
 
+  /** Bulk delete from "my links"; a caller without a session has nothing to delete. */
+  removeMany = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const owner = await this.principal(req, res, false);
+      const deleted = owner ? await this.service.deleteShares(owner.id, req.body ?? {}) : 0;
+      res.json({ deleted });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   remove = async (req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> => {
     try {
       const owner = await this.principal(req as Request, res, false);

@@ -133,6 +133,26 @@ test("share links: ownership, views, expiry, delete and link previews", async t 
       assert.equal((await viewer(`/api/shares/${id}`)).status, 404);
       assert.ok(!(await owner("/api/shares")).data.shares.some((s: any) => s.id === id));
     });
+
+    await t.test("bulk delete: a selection or all of the caller's own links, never someone else's", async () => {
+      const make = async (who: typeof owner, n: number) => {
+        const ids: string[] = [];
+        for (let i = 0; i < n; i++) ids.push((await who("/api/shares", "POST", { content: `گروهی ${i}` })).data.id);
+        return ids;
+      };
+      const mine = await make(owner, 3), theirs = await make(viewer, 1);
+      assert.equal((await viewer("/api/shares", "DELETE", { ids: mine })).data.deleted, 0);
+      assert.equal((await client()("/api/shares", "DELETE", { all: true })).data.deleted, 0);
+      assert.equal((await owner("/api/shares", "DELETE", {})).status, 400);
+      assert.equal((await owner("/api/shares", "DELETE", { ids: ["bad id!"] })).status, 400);
+      assert.equal((await owner("/api/shares", "DELETE", { ids: [mine[0], mine[1], theirs[0]] })).data.deleted, 2);
+      assert.equal((await viewer(`/api/shares/${mine[0]}`)).status, 404);
+      assert.equal((await viewer(`/api/shares/${mine[2]}`)).status, 200);
+      const left = (await owner("/api/shares")).data.shares.length;
+      assert.equal((await owner("/api/shares", "DELETE", { all: true })).data.deleted, left);
+      assert.deepEqual((await owner("/api/shares")).data.shares, []);
+      assert.equal((await viewer(`/api/shares/${theirs[0]}`)).status, 200); // someone else's link stays
+    });
   } finally {
     server.close();
     await pool.end();
