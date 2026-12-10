@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/library.css" />
   <link rel="stylesheet" href="/admin.css" />
+  <link rel="stylesheet" href="/log.css" />
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2622,6 +2623,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
           <span>تبدیل تاریخ</span><kbd class="kbd">2</kbd>
         </button>
+        <button class="date-launch log-launch" id="logTabBtn" type="button" onclick="openLogTab()" title="خواندن لاگ اپ‌ها: هر خط یک JSON، به‌صورت جدول یا JSON رنگی (3)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path><circle cx="19" cy="17" r="2.5"></circle></svg>
+          <span>خواندن لاگ</span><kbd class="kbd">3</kbd>
+        </button>
       </div>
 
   <section id="libraryBackdrop" class="library-island" aria-labelledby="libraryTitle">
@@ -2844,6 +2849,8 @@
     </section>
 
     <section class="admin-view" id="adminView" aria-labelledby="adminTitle"></section>
+
+    <section class="log-view" id="logView" aria-labelledby="logTitle"></section>
 
     <section class="date-view" id="dateView">
       <div class="date-card">
@@ -3089,6 +3096,7 @@
       <div class="kbd-group-title">عمومی</div>
       <div class="kbd-row"><span>متن تازه (یا دکمهٔ ＋ نوار زبانه‌ها)</span><span class="keys"><kbd class="kbd">1</kbd></span></div>
       <div class="kbd-row"><span>تبدیل تاریخ</span><span class="keys"><kbd class="kbd">2</kbd></span></div>
+      <div class="kbd-row"><span>خواندن لاگ</span><span class="keys"><kbd class="kbd">3</kbd></span></div>
       <div class="kbd-row"><span>تغییر تم (تیره، روشن، مطالعه، مطالعهٔ شب)</span><span class="keys"><kbd class="kbd">T</kbd></span></div>
       <div class="kbd-row"><span>این راهنما</span><span class="keys"><kbd class="kbd">?</kbd></span></div>
       <div class="kbd-row"><span>خروج از فیلد متنی / جمع کردن ورودی / بستن</span><span class="keys"><kbd class="kbd">Esc</kbd></span></div>
@@ -4653,12 +4661,16 @@
       const app = document.querySelector(".app");
       const isDate = name === "date";
       const isAdmin = name === "admin";
+      const isLog = name === "log";
       app.classList.toggle("tab-date", isDate);
       app.classList.toggle("tab-admin", isAdmin);
+      app.classList.toggle("tab-log", isLog);
       if (window.updateReader) updateReader();
       document.getElementById("dateTabBtn")?.classList.toggle("active", isDate);
-      document.title = isDate ? "تبدیل تاریخ — پرشین فرمتر" : isAdmin ? "داشبورد مدیریت — پرشین فرمتر" : "پرشین فرمتر";
+      document.getElementById("logTabBtn")?.classList.toggle("active", isLog);
+      document.title = isDate ? "تبدیل تاریخ — پرشین فرمتر" : isAdmin ? "داشبورد مدیریت — پرشین فرمتر" : isLog ? "خواندن لاگ — پرشین فرمتر" : "پرشین فرمتر";
       if (isAdmin) showAdmin();
+      if (isLog) showLog();
 
       // Keep the URL in sync for /  ⇄ /date (don't rewrite a /s/:id share link).
       // Tabs switch views, so the URL is replaced rather than stacked in history.
@@ -4673,7 +4685,7 @@
           initDateApp(); // lazily loads the WASM engine the first time
         }
         if (focusField) document.getElementById("dtDate").focus();
-      } else if (focusField && !isAdmin) {
+      } else if (focusField && !isAdmin && !isLog) {
         input.focus();
       }
     }
@@ -4718,7 +4730,7 @@
     window.addEventListener("keydown", (e) => {
       if (e.repeat) return;
       const onDate = appEl.classList.contains("tab-date");
-      const onTool = onDate || appEl.classList.contains("tab-admin");
+      const onTool = onDate || appEl.classList.contains("tab-admin") || appEl.classList.contains("tab-log");
 
       if (e.key === "Escape") {
         // Escape inside a dialog closes only that dialog, not the drawer under it.
@@ -4787,6 +4799,7 @@
       switch (e.code) {
         case "Digit1": run(openFormatterTab, ".doc-tab-new"); break;
         case "Digit2": run(openDateTab, "#dateTabBtn"); break;
+        case "Digit3": run(openLogTab, "#logTabBtn"); break;
         case "KeyT": run(toggleTheme, ".theme-toggle"); break;
       }
 
@@ -4837,6 +4850,7 @@
   <script src="/virastar.js"></script>
   <script src="/reader.js"></script>
   <script src="/library.js"></script>
+  <script src="/log.js"></script>
   <script src="/workspace.js"></script>
   <script src="/find.js"></script>
   <script src="/admin.js"></script>
