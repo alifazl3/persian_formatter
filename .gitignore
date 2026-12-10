@@ -6,6 +6,7 @@
 .idea/
 
 # Local secrets (never commit)
+.secrets/
 .dokploy.secret
 .env
 .env.local
