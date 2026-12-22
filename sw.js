@@ -1,6 +1,6 @@
 // Service worker: offline app shell + asset caching. Bump CACHE on releases
 // that change cached static assets.
-const CACHE = "pf-v47";
+const CACHE = "pf-v48";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -19,6 +19,8 @@ const SHELL = [
   "/find.js",
   "/log.js",
   "/log.css",
+  "/htmlview.js",
+  "/htmlview.css",
 ];
 
 self.addEventListener("install", (event) => {

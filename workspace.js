@@ -15,6 +15,7 @@ const isDirty = tab => isTextTab(tab) && (tab.doc ? tab.content !== tab.doc.cont
 const canEditTab = tab => !tab.doc || canEditRole(tab.doc.role);
 
 function deriveTitle(content) {
+  if (typeof looksLikeHtml === "function" && looksLikeHtml(content)) return htmlTitle(content).slice(0, 80);
   const line = content.split(/\r?\n/).map(part => part.replace(/^[#>*\-\s]+/, "").trim()).find(Boolean);
   return line ? line.slice(0, 80) : "";
 }
