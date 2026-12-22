@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/library.css" />
   <link rel="stylesheet" href="/admin.css" />
   <link rel="stylesheet" href="/log.css" />
+  <link rel="stylesheet" href="/htmlview.css" />
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -3734,6 +3735,15 @@
         return;
       }
 
+      // A whole HTML text (a page, an .html file, a fragment) shows as that page.
+      if (looksLikeHtml(raw)) {
+        preview.innerHTML = renderHtmlBlock(raw, true);
+        highlightCode();
+        mountHtmlViews();
+        if (window.updateReader) updateReader();
+        return;
+      }
+
       const blocks = splitBlocks(raw);
       // Text that already marks its headings with "#" says where its titles
       // are, so a line ending in ":" there is just a lead-in sentence.
@@ -3750,6 +3760,11 @@
               <div class="mermaid-block" data-src="${escapeAttr(content)}"><pre class="code plain"><code>${escapeHtml(content)}</code></pre></div>
             </div>
           `;
+        }
+
+        // ```html fences show the page, with its source a click away.
+        if ((lang === "html" || lang === "htm") && content.trim()) {
+          return renderHtmlBlock(content);
         }
 
         // JSON gets a collapsible, colored tree viewer instead of plain code.
@@ -3815,6 +3830,7 @@
       highlightCode();
       renderMath();
       scheduleMermaid();
+      mountHtmlViews();
       if (window.updateReader) updateReader();
     }
 
@@ -4108,6 +4124,7 @@
       }
       if (c.contains("jsonview")) return "```json\n" + (el.getAttribute("data-json") || "") + "\n```";
       if (c.contains("mermaid-block")) return "```mermaid\n" + (el.dataset.src || "") + "\n```";
+      if (c.contains("html-view")) return "```html\n" + (el.dataset.src || "") + "\n```";
       if (c.contains("title")) return "### " + inlineMdOf(el).trim();
       if (c.contains("empty")) return "";
       return inlineMdOf(el).trim(); // .paragraph and anything text-like
@@ -4115,6 +4132,9 @@
 
     function outputMarkdown() {
       if (rawMode) return input.value.trim();
+      // A whole HTML text is copied and downloaded as itself.
+      const whole = preview.querySelector(".html-view[data-whole]");
+      if (whole) return whole.dataset.src.trim();
       const parts = [];
       preview.querySelectorAll(":scope > .block").forEach(block => {
         Array.from(block.children).forEach(ch => {
@@ -4129,6 +4149,12 @@
     function cleanedOutputHtml() {
       const clone = preview.cloneNode(true);
       clone.querySelectorAll(".code-copy, .lang, .json-bar").forEach(el => el.remove());
+      // HTML blocks travel as their source, never as live markup.
+      clone.querySelectorAll(".html-view").forEach(view => {
+        const pre = document.createElement("pre");
+        pre.textContent = view.dataset.src || "";
+        view.replaceWith(pre);
+      });
       clone.removeAttribute("id");
       return `<div dir="rtl">${clone.innerHTML}</div>`;
     }
@@ -4168,11 +4194,12 @@
       const pad = (n) => String(n).padStart(2, "0");
       const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 
-      const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      const html = !rawMode && Boolean(preview.querySelector(".html-view[data-whole]"));
+      const blob = new Blob([text], { type: html ? "text/html;charset=utf-8" : "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `persian-formatter-${stamp}.md`;
+      a.download = `persian-formatter-${stamp}.${html ? "html" : "md"}`;
       document.body.appendChild(a);
       a.click();
       // Revoking synchronously aborts the download in Safari — defer cleanup.
@@ -4251,6 +4278,9 @@
       // The button names the theme it switches to.
       const label = document.querySelector(".theme-label");
       if (label) label.textContent = THEME_NAMES[nextTheme(theme)];
+
+      // HTML fragments take the theme's colours; redraw them too.
+      if (typeof mountHtmlViews === "function") mountHtmlViews(true);
 
       // Diagrams are drawn with theme colours; redraw them for the new theme.
       if (typeof scheduleMermaid === "function" && window.mermaid) {
@@ -4850,6 +4880,7 @@
   <script src="/virastar.js"></script>
   <script src="/reader.js"></script>
   <script src="/library.js"></script>
+  <script src="/htmlview.js"></script>
   <script src="/log.js"></script>
   <script src="/workspace.js"></script>
   <script src="/find.js"></script>
