@@ -43,6 +43,8 @@
     const empty = !!preview.querySelector(":scope > .empty") || !preview.textContent.trim();
     bar.hidden = empty;
     document.getElementById("outputCopyBtn").hidden = empty;
+    const read = document.getElementById("readAloudBtn");
+    if (read) read.hidden = empty;
     if (empty) { updateProgress(); return; }
 
     // innerText skips <style>/<script> text, e.g. inside drawn diagrams.

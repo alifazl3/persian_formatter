@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/admin.css" />
   <link rel="stylesheet" href="/log.css" />
   <link rel="stylesheet" href="/htmlview.css" />
+  <link rel="stylesheet" href="/tts.css" />
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1008,6 +1009,10 @@
     .reading-progress[hidden] { display: none; }
 
     /* Lock toggle for the output — locked by default; unlock to edit. */
+    .read-aloud-btn { margin-inline-start: auto; }
+    .read-aloud-btn[hidden] { display: none; }
+    .read-aloud-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+    .read-aloud-btn:not([hidden]) + .output-copy-btn { margin-inline-start: 0; }
     .output-copy-btn { margin-inline-start: auto; }
     .output-copy-btn[hidden] { display: none; }
     .output-copy-btn .ic-done { display: none; }
@@ -2827,6 +2832,10 @@
           <button type="button" id="textLarger" class="reading-btn" onclick="changeTextSize(1)" title="بزرگ کردن متن" aria-label="بزرگ کردن متن">آ+</button>
           <nav id="tocPanel" class="toc-panel" aria-label="فهرست مطالب" hidden></nav>
         </div>
+        <button id="readAloudBtn" class="lock-btn read-aloud-btn" type="button" onclick="readAloud()" title="خواندن متن با صدا، روی همین دستگاه (A)" aria-label="خواندن متن با صدا" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+          <span class="lock-label">خواندن</span><kbd class="kbd">A</kbd>
+        </button>
         <button id="outputCopyBtn" class="lock-btn output-copy-btn" type="button" onclick="copyOutputFromHead(this)" title="کپی متن خروجی (C)" aria-label="کپی متن خروجی" hidden>
           <svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
           <svg class="ic-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
@@ -3109,6 +3118,7 @@
       <div class="kbd-row"><span>بارگذاری فایل</span><span class="keys"><kbd class="kbd">U</kbd></span></div>
       <div class="kbd-row"><span>کپی ورودی</span><span class="keys"><kbd class="kbd">I</kbd></span></div>
       <div class="kbd-row"><span>کپی خروجی</span><span class="keys"><kbd class="kbd">C</kbd></span></div>
+      <div class="kbd-row"><span>خواندن متن با صدا</span><span class="keys"><kbd class="kbd">A</kbd></span></div>
       <div class="kbd-row"><span>دانلود فایل</span><span class="keys"><kbd class="kbd">D</kbd></span></div>
       <div class="kbd-row"><span>اشتراک‌گذاری</span><span class="keys"><kbd class="kbd">S</kbd></span></div>
       <div class="kbd-row"><span>نمایش خام / پارس‌شده</span><span class="keys"><kbd class="kbd">R</kbd></span></div>
@@ -3740,6 +3750,7 @@
         preview.innerHTML = renderHtmlBlock(raw, true);
         highlightCode();
         mountHtmlViews();
+        if (typeof ttsOutputChanged === "function") ttsOutputChanged();
         if (window.updateReader) updateReader();
         return;
       }
@@ -3831,6 +3842,7 @@
       renderMath();
       scheduleMermaid();
       mountHtmlViews();
+      if (typeof ttsOutputChanged === "function") ttsOutputChanged();
       if (window.updateReader) updateReader();
     }
 
@@ -4847,6 +4859,7 @@
           case "KeyF": run(openFind, ".find-open-btn"); break;
           case "KeyE": run(expandInput, ".edit-input-btn"); break;
           case "KeyL": run(toggleLock, "#lockBtn"); break;
+          case "KeyA": if (!document.getElementById("readAloudBtn").hidden) run(readAloud, "#readAloudBtn"); break;
         }
       } else if (onDate) {
         switch (e.code) {
@@ -4885,5 +4898,6 @@
   <script src="/workspace.js"></script>
   <script src="/find.js"></script>
   <script src="/admin.js"></script>
+  <script src="/tts.js"></script>
 </body>
 </html>

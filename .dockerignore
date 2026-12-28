@@ -7,3 +7,5 @@ README.md
 server/node_modules
 server/dist
 docker-compose.yml
+**/__pycache__
+tts/tools

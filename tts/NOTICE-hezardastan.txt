@@ -1,0 +1,25 @@
+هزاردستان: متن فارسی به صدا، روی مک و بدون اینترنت
+راه نصب و نمونه‌ها: https://alifazl3.github.io/hezardastan/
+
+این برنامه و صدایش فقط برای کار شخصی و پژوهشی است. صدا ساختگی است و از ضبط‌های یک گویندهٔ واقعی یاد گرفته شده؛
+رضایت خود او به صدای ساختگی جایی ثبت نشده است. صدا را به نام هیچ آدم واقعی‌ای پخش نکن و با آن کسی را فریب نده.
+
+Hezardastan, a Persian text-to-speech program. The program and its voice are for personal and research use only.
+The voice is synthetic and was learned from recordings of a real narrator, whose own consent to a synthetic voice is
+not on record. Do not pass it off as any real person and do not deceive anyone with it.
+
+This package contains work by others, under their own licences:
+
+1. tiny-voca by Muhammed Nazeem (n4ze3m), https://huggingface.co/n4ze3m/tiny-voca
+   Apache License 2.0, full text in vendor/tiny_voca/LICENSE. Changed in December 2026: the weights were trained further
+   on Persian speech, and the set of sounds and the voices were replaced. File: models/hezardastan/voice.pt
+2. tiny-voca-nl by tetsuo, https://github.com/tetsuo/tiny-voca-nl, commit 63566400b13c184d10d6da1a563c4f6c7f3ccac5
+   Apache License 2.0, full text in vendor/tiny_voca/LICENSE. Folder: vendor/tiny_voca, four of its files. Changed in
+   December 2026: config.py, model.py and text.py; each of them says so in its first line.
+3. persian-g2p-tiny by mehdi-hf, https://huggingface.co/mehdi-hf/persian-g2p-tiny, derived from
+   https://github.com/MahtaFetrat/Homo-GE2PE-Persian: Copyright (c) 2025 Elnaz Rahmati, Copyright (c) 2025 Mahta Fetrat
+   MIT License, full text in licenses/MIT-Homo-GE2PE-Persian.txt. Not changed. Files: models/hezardastan/g2p/config.json,
+   model.safetensors and README.md
+
+The voice was learned from ManaTTS (CC0 1.0) by Mahta Fetrat Qharabagh, Zahra Dehghanian and Hamid R. Rabiee,
+https://huggingface.co/datasets/MahtaFetrat/Mana-TTS, whose authors forbid impersonation and fraud with it.
