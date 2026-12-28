@@ -1,0 +1,112 @@
+{
+ "files": {
+  "hezar/__init__.py": {
+   "hash": "63daaa018885",
+   "bytes": 239
+  },
+  "hezar/accent.py": {
+   "hash": "f10e7910aaf6",
+   "bytes": 9392
+  },
+  "hezar/context.py": {
+   "hash": "32477577da2f",
+   "bytes": 91366
+  },
+  "hezar/ezafe.py": {
+   "hash": "e2eb69a10463",
+   "bytes": 10532
+  },
+  "hezar/g2p.py": {
+   "hash": "6a5636bd129c",
+   "bytes": 6946
+  },
+  "hezar/intonation.py": {
+   "hash": "d15b994e2cc0",
+   "bytes": 5988
+  },
+  "hezar/lexicon.py": {
+   "hash": "78fc40ccb306",
+   "bytes": 11015
+  },
+  "hezar/lexicon.tsv": {
+   "hash": "3d849148f709",
+   "bytes": 16208
+  },
+  "hezar/lists/classes.tsv": {
+   "hash": "6e6b3e95cbeb",
+   "bytes": 347759
+  },
+  "hezar/names.tsv": {
+   "hash": "4a71a7e96697",
+   "bytes": 140343
+  },
+  "hezar/normalize.py": {
+   "hash": "ade7433566c8",
+   "bytes": 132366
+  },
+  "hezar/npmath.py": {
+   "hash": "ca71e6c21678",
+   "bytes": 2640
+  },
+  "hezar/pace.py": {
+   "hash": "b293bcde4082",
+   "bytes": 6621
+  },
+  "hezar/persian.py": {
+   "hash": "9c26f7c426f1",
+   "bytes": 8420
+  },
+  "hezar/speak.py": {
+   "hash": "07506bd786d6",
+   "bytes": 12261
+  },
+  "hezar/spelling.py": {
+   "hash": "9240f630c650",
+   "bytes": 14631
+  },
+  "hezar/status.py": {
+   "hash": "56bb48d899fe",
+   "bytes": 103
+  },
+  "hezar/t5.py": {
+   "hash": "b56784191c5b",
+   "bytes": 10418
+  },
+  "hezar/voice.py": {
+   "hash": "c4b908485437",
+   "bytes": 2914
+  },
+  "hezar/web.py": {
+   "hash": "5ce782eaba60",
+   "bytes": 2238
+  },
+  "vendor/tiny_voca/__init__.py": {
+   "hash": "dbc39276a447",
+   "bytes": 192
+  },
+  "vendor/tiny_voca/config.py": {
+   "hash": "2803132df044",
+   "bytes": 6977
+  },
+  "vendor/tiny_voca/model.py": {
+   "hash": "f8b1811d3745",
+   "bytes": 15257
+  },
+  "vendor/tiny_voca/text.py": {
+   "hash": "90da27597bc8",
+   "bytes": 12615
+  },
+  "weights/ezafe.npz": {
+   "hash": "a30c7602f29d",
+   "bytes": 6613445
+  },
+  "weights/g2p.npz": {
+   "hash": "e32d2a84cd36",
+   "bytes": 15163223
+  },
+  "weights/voice.npz": {
+   "hash": "575981ef10d9",
+   "bytes": 16923707
+  }
+ }
+}

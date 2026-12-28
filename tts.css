@@ -1,0 +1,45 @@
+/* Read-aloud player (tts.js): a small bar at the bottom of the screen while a text is read. */
+
+.tts-player {
+  position: fixed; z-index: 40; inset-inline: 0; bottom: 16px; margin: 0 auto;
+  width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 10px 12px 8px; border: 1px solid var(--border); border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .28); color: var(--text);
+}
+.tts-player[hidden] { display: none; }
+.tts-player .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tts-row { display: flex; align-items: center; gap: 8px; }
+
+.tts-player button.tts-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--panel-soft); color: var(--text);
+  font: inherit; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: none;
+}
+.tts-player button.tts-btn:hover { border-color: var(--accent); filter: none; }
+.tts-player button.tts-btn[hidden] { display: none; }
+.tts-player button.tts-btn svg { width: 15px; height: 15px; }
+.tts-player button.tts-main { width: 40px; height: 40px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.tts-player button.tts-main svg { width: 17px; height: 17px; }
+.tts-player button.tts-close { color: var(--muted); }
+
+.tts-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tts-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 700; }
+.tts-progress { position: relative; height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.tts-progress span { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--tts-done, 0%); border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.tts-player[data-state="loading"] .tts-progress span { opacity: .7; }
+
+.tts-speed select {
+  height: 30px; padding: 0 6px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel-soft);
+  color: var(--text); font: inherit; font-size: 12px; cursor: pointer;
+}
+
+.tts-note { margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.tts-note a { color: inherit; text-decoration: underline; }
+
+/* The version badge sits in the bottom corner; keep the player clear of it on narrow screens too. */
+@media (max-width: 720px) {
+  .tts-player { bottom: 10px; padding: 8px 10px 6px; }
+  .tts-speed select { width: 58px; }
+}
+@media print { .tts-player { display: none !important; } }
