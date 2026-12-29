@@ -1,0 +1,80 @@
+{
+ "files": {
+  "models/english.onnx": {
+   "hash": "4fe33db7096d",
+   "bytes": 7851242
+  },
+  "models/lines.onnx": {
+   "hash": "6e58ad7b36eb",
+   "bytes": 4826590
+  },
+  "models/v10.onnx": {
+   "hash": "98208e30cc78",
+   "bytes": 23339550
+  },
+  "py/ketab_ocr/__init__.py": {
+   "hash": "dd5165ce12c9",
+   "bytes": 370
+  },
+  "py/ketab_ocr/_onnx.py": {
+   "hash": "379dff1bcf4b",
+   "bytes": 239
+  },
+  "py/ketab_ocr/bidi.py": {
+   "hash": "6c582f40960c",
+   "bytes": 8159
+  },
+  "py/ketab_ocr/book/__init__.py": {
+   "hash": "907b420f7b18",
+   "bytes": 123
+  },
+  "py/ketab_ocr/book/geometry.py": {
+   "hash": "e020683870be",
+   "bytes": 1251
+  },
+  "py/ketab_ocr/book/layout/__init__.py": {
+   "hash": "57a52daf28f8",
+   "bytes": 95
+  },
+  "py/ketab_ocr/book/layout/rules.py": {
+   "hash": "888fc74a7586",
+   "bytes": 20075
+  },
+  "py/ketab_ocr/book/lines/__init__.py": {
+   "hash": "9e59beb181f4",
+   "bytes": 81
+  },
+  "py/ketab_ocr/book/lines/boxes.py": {
+   "hash": "2a93105fd0d6",
+   "bytes": 7147
+  },
+  "py/ketab_ocr/book/models/__init__.py": {
+   "hash": "cbe46cf0c2b7",
+   "bytes": 102
+  },
+  "py/ketab_ocr/book/models/english.py": {
+   "hash": "1c7e92b115d7",
+   "bytes": 2543
+  },
+  "py/ketab_ocr/book/models/text_lines.py": {
+   "hash": "42cb9a488b6d",
+   "bytes": 6297
+  },
+  "py/ketab_ocr/book/roles.py": {
+   "hash": "effbe3de6184",
+   "bytes": 827
+  },
+  "py/ketab_ocr/ocr.py": {
+   "hash": "e4d14632587c",
+   "bytes": 20463
+  },
+  "py/models.json": {
+   "hash": "0cf877fffa62",
+   "bytes": 3797
+  },
+  "py/pf_ocr.py": {
+   "hash": "419d7d51d4f6",
+   "bytes": 10671
+  }
+ }
+}

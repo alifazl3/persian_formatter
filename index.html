@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/log.css" />
   <link rel="stylesheet" href="/htmlview.css" />
   <link rel="stylesheet" href="/tts.css" />
+  <link rel="stylesheet" href="/ocr.css" />
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2674,6 +2675,13 @@
             </svg>
             <span>بارگذاری فایل</span><kbd class="kbd">U</kbd>
           </button>
+          <button class="ocr" type="button" onclick="ocrPick()" title="خواندن متن از عکس، روی همین دستگاه (O)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+              <path d="M8 9h8M8 12h8M8 15h5"></path>
+            </svg>
+            <span>عکس به متن</span><kbd class="kbd">O</kbd>
+          </button>
           <button class="clear" onclick="clearAll()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18"></path>
@@ -3116,6 +3124,7 @@
       <div class="kbd-row"><span>چسباندن از کلیپ‌بورد</span><span class="keys"><kbd class="kbd">P</kbd></span></div>
       <div class="kbd-row"><span>ویرایش فارسی (نیم‌فاصله، ی و ک، علائم، تبدیل اعداد)</span><span class="keys"><kbd class="kbd">V</kbd></span></div>
       <div class="kbd-row"><span>بارگذاری فایل</span><span class="keys"><kbd class="kbd">U</kbd></span></div>
+      <div class="kbd-row"><span>خواندن متن از عکس</span><span class="keys"><kbd class="kbd">O</kbd></span></div>
       <div class="kbd-row"><span>کپی ورودی</span><span class="keys"><kbd class="kbd">I</kbd></span></div>
       <div class="kbd-row"><span>کپی خروجی</span><span class="keys"><kbd class="kbd">C</kbd></span></div>
       <div class="kbd-row"><span>خواندن متن با صدا</span><span class="keys"><kbd class="kbd">A</kbd></span></div>
@@ -3934,6 +3943,15 @@
     }
 
     async function pasteInput() {
+      // A picture on the clipboard is read by OCR (ocr.js); some browsers do not allow this, then text is tried.
+      if (navigator.clipboard?.read && typeof ocrImageFile === "function") {
+        try {
+          for (const item of await navigator.clipboard.read()) {
+            const type = item.types.find(t => t.startsWith("image/"));
+            if (type && !item.types.includes("text/plain")) { ocrImageFile(await item.getType(type)); return; }
+          }
+        } catch (err) { /* No access: fall back to text. */ }
+      }
       try {
         const text = await navigator.clipboard.readText();
         if (!text.trim()) { input.focus(); return; }
@@ -3949,6 +3967,8 @@
     // The file is NEVER uploaded to the server — only its text is read.
     function loadFile(file) {
       if (!file) return;
+      // A picture: its text is read by OCR (ocr.js), on this device.
+      if (/^image\//.test(file.type) && typeof ocrImageFile === "function") { ocrImageFile(file); return; }
       const reader = new FileReader();
       reader.onload = () => {
         const text = typeof reader.result === "string" ? reader.result : "";
@@ -4850,6 +4870,7 @@
           case "KeyN": run(newTab, ".doc-tab-new"); break;
           case "KeyP": run(pasteInput, ".toolbar .paste"); break;
           case "KeyU": run(() => document.getElementById("fileInput").click(), ".toolbar .upload"); break;
+          case "KeyO": run(ocrPick, ".toolbar .ocr"); break;
           case "KeyV": run(cleanupPersian, ".toolbar .cleanup"); break;
           case "KeyI": run(copyInput, ".toolbar .copy-input"); break;
           case "KeyC": run(copyOutput, ".toolbar .copy"); break;
@@ -4899,5 +4920,6 @@
   <script src="/find.js"></script>
   <script src="/admin.js"></script>
   <script src="/tts.js"></script>
+  <script src="/ocr.js"></script>
 </body>
 </html>

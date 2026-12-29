@@ -1,11 +1,12 @@
 // Service worker: offline app shell + asset caching. Bump CACHE on releases
 // that change cached static assets.
-const CACHE = "pf-v49";
+const CACHE = "pf-v50";
 // The read-aloud voice (tts/py, asked for by content hash) and the Pyodide runtime (versioned URLs) are large and
 // never change under the same URL: they live in a cache of their own that a new release does not empty.
 const VOICE_CACHE = "pf-voice-v1";
-const isVoice = url => (url.origin === location.origin && url.pathname.startsWith("/tts/py/") && url.searchParams.has("h"))
-  || url.href.startsWith("https://cdn.jsdelivr.net/pyodide/");
+// The OCR models (ocr/, also by content hash) and onnxruntime-web live there too.
+const isVoice = url => (url.origin === location.origin && (url.pathname.startsWith("/tts/py/") || url.pathname.startsWith("/ocr/")) && url.searchParams.has("h"))
+  || url.href.startsWith("https://cdn.jsdelivr.net/pyodide/") || url.href.startsWith("https://cdn.jsdelivr.net/npm/onnxruntime-web@");
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -29,6 +30,9 @@ const SHELL = [
   "/tts.js",
   "/tts.css",
   "/tts-worker.js",
+  "/ocr.js",
+  "/ocr.css",
+  "/ocr-worker.js",
 ];
 
 self.addEventListener("install", (event) => {
