@@ -35,9 +35,13 @@ COPY --from=build /app/server/dist ./dist
 COPY server/package.json ./
 # The static frontend lives in its own dir so only these assets are served.
 COPY index.html VERSION /app/public/
-COPY library.js workspace.js virastar.js reader.js admin.js find.js log.js htmlview.js tts.js tts-worker.js library.css admin.css log.css htmlview.css tts.css /app/public/
+COPY library.js workspace.js virastar.js reader.js admin.js find.js log.js htmlview.js tts.js tts-worker.js ocr.js ocr-worker.js library.css admin.css log.css htmlview.css tts.css ocr.css /app/public/
 # The read-aloud voice (Hezardastan, numpy port): Python files and weights that the browser loads into Pyodide.
 COPY tts/py /app/public/tts/py
+# Text from images (Ketab OCR): its Python, the three ONNX networks and their manifest.
+COPY ocr/py /app/public/ocr/py
+COPY ocr/models /app/public/ocr/models
+COPY ocr/manifest.json /app/public/ocr/
 # PWA assets (manifest, service worker, icons).
 COPY manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png apple-touch-icon.png /app/public/
 # Go→WASM date converter assets, served at /date.wasm and /wasm_exec.js.

@@ -9,3 +9,4 @@ server/dist
 docker-compose.yml
 **/__pycache__
 tts/tools
+ocr/tools

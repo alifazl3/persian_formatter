@@ -1,0 +1,32 @@
+/* Text from an image (ocr.js): its toolbar button and the dialog shown while a picture is read. */
+
+button.ocr { background: linear-gradient(135deg, #a78bfa, #7c3aed); box-shadow: 0 4px 14px rgba(124, 58, 237, 0.25); }
+.app.mode-sidebar .toolbar button.ocr { --btn: #9a86c0; }
+
+.ocr-dialog {
+  width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 20px; border: 1px solid var(--border);
+  border-radius: 18px; background: var(--panel); color: var(--text);
+}
+.ocr-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.ocr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ocr-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.ocr-dialog button.ocr-close {
+  width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--panel-soft);
+  color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; box-shadow: none;
+}
+.ocr-picture { display: flex; justify-content: center; max-height: 46vh; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-soft); }
+.ocr-picture img { display: block; max-width: 100%; max-height: 46vh; object-fit: contain; }
+.ocr-status { margin: 14px 0 8px; font-size: 13.5px; font-weight: 700; }
+.ocr-progress { position: relative; display: block; height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.ocr-progress span { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--ocr-done, 0%); border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.ocr-progress.busy span { width: 30%; animation: ocr-busy 1.2s ease-in-out infinite; }
+@keyframes ocr-busy { from { inset-inline-start: -30%; } to { inset-inline-start: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ocr-progress.busy span { animation: none; width: 100%; opacity: .5; } }
+.ocr-note { margin: 12px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+.ocr-note a { color: inherit; }
+.ocr-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.ocr-dialog button.ocr-btn {
+  padding: 8px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-soft); color: var(--text);
+  font: inherit; font-size: 13px; cursor: pointer; box-shadow: none;
+}
+.ocr-dialog button.ocr-btn:hover, .ocr-dialog button.ocr-close:hover { border-color: var(--accent); filter: none; }
